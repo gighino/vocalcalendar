@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f7fb" />
+  <meta name="description" content="Vocal Calendar: organizza i tuoi impegni con la voce e aggiungili ad Apple Calendar." />
+  <title>Vocal Calendar — La tua agenda, a voce</title>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fc;
+      --ink: #172033;
+      --muted: #7b8498;
+      --line: #e9ecf3;
+      --blue: #5368e8;
+      --blue-dark: #4054d3;
+      --blue-soft: #eef0ff;
+      --mint: #e5f7f1;
+      --mint-ink: #248b6c;
+      --orange: #fff1e5;
+      --orange-ink: #b66b2b;
+      --shadow: 0 18px 55px rgba(34, 45, 80, .07);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: flex; min-height: 100vh; max-width: 1600px; margin: 0 auto; }
+    .sidebar {
+      width: 248px; flex: 0 0 248px; padding: 30px 18px; border-right: 1px solid var(--line);
+      background: rgba(255,255,255,.62); display: flex; flex-direction: column; gap: 34px;
+    }
+    .brand { display:flex; align-items:center; gap:12px; padding: 0 10px; }
+    .brand-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:15px; color:white; background:linear-gradient(145deg,#7183ff,#4b5cda); box-shadow:0 9px 20px #5368e844; }
+    .brand-name { font-weight:800; letter-spacing:-.7px; font-size:17px; }
+    .brand-sub { color:var(--muted); font-size:11px; margin-top:2px; }
+    .nav-label { color:#a0a7b7; font-size:10px; font-weight:800; letter-spacing:1.5px; padding:0 12px; margin-bottom:10px; }
+    .nav { display:grid; gap:6px; }
+    .nav button { width:100%; border:0; background:transparent; color:#7c8496; border-radius:13px; padding:12px 13px; display:flex; align-items:center; gap:12px; text-align:left; font-size:13px; font-weight:650; }
+    .nav button.active { background:var(--blue-soft); color:var(--blue); }
+    .nav svg { width:18px; height:18px; }
+    .sidebar-bottom { margin-top:auto; }
+    .local-card { padding:15px; border-radius:17px; background:#fff; border:1px solid var(--line); }
+    .local-row { display:flex; align-items:center; gap:8px; font-weight:700; font-size:12px; }
+    .local-dot { width:8px; height:8px; background:#39b88e; border-radius:50%; box-shadow:0 0 0 4px #39b88e1c; }
+    .local-card p { color:var(--muted); font-size:11px; line-height:1.55; margin:9px 0 0; }
+    main { flex:1; min-width:0; padding:32px clamp(20px,4vw,58px) 55px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:35px; }
+    .date-kicker { color:var(--muted); font-size:12px; font-weight:650; margin-bottom:5px; text-transform:capitalize; }
+    h1 { margin:0; font-size:clamp(25px,3vw,34px); letter-spacing:-1.3px; line-height:1.12; }
+    .top-actions { display:flex; gap:10px; align-items:center; }
+    .today-btn, .icon-btn { border:1px solid var(--line); background:white; border-radius:12px; padding:10px 14px; color:#596276; font-size:12px; font-weight:700; }
+    .icon-btn { width:42px; height:42px; display:grid; place-items:center; padding:0; }
+    .content-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.8fr); gap:22px; align-items:start; }
+    .main-column, .side-column { display:grid; gap:22px; min-width:0; }
+    .voice-card { position:relative; overflow:hidden; padding:25px; background:linear-gradient(120deg,#596de9 0%,#6f7ff0 100%); color:#fff; border-radius:25px; box-shadow:0 17px 38px #586ce52b; }
+    .voice-card:after { content:""; position:absolute; width:260px; height:260px; border-radius:50%; border:1px solid #ffffff20; right:-80px; top:-130px; box-shadow:0 0 0 28px #ffffff0b,0 0 0 58px #ffffff08; }
+    .voice-head { display:flex; justify-content:space-between; align-items:flex-start; position:relative; z-index:1; }
+    .eyebrow { font-size:10px; font-weight:800; letter-spacing:1.6px; opacity:.72; text-transform:uppercase; }
+    .voice-card h2 { font-size:23px; letter-spacing:-.8px; margin:7px 0 5px; }
+    .voice-card .sub { margin:0; font-size:12px; line-height:1.5; color:#e7eaff; max-width:430px; }
+    .sparkle { width:44px; height:44px; flex:0 0 44px; border-radius:15px; background:#ffffff20; display:grid; place-items:center; }
+    .voice-input-wrap { display:flex; gap:9px; margin-top:22px; position:relative; z-index:1; }
+    .voice-input { min-width:0; flex:1; height:49px; border:1px solid #ffffff55; outline:0; background:#ffffffed; color:var(--ink); border-radius:14px; padding:0 15px; font-size:13px; }
+    .voice-input::placeholder { color:#9299aa; }
+    .mic-btn { border:0; border-radius:14px; width:50px; color:var(--blue-dark); background:white; display:grid; place-items:center; }
+    .mic-btn.listening { background:#ffe9e8; color:#d34b4b; animation:pulse 1.1s infinite; }
+    @keyframes pulse { 50% { box-shadow:0 0 0 7px #ffffff32; } }
+    .voice-hint { color:#e4e8ff; font-size:10px; margin-top:11px; position:relative; z-index:1; }
+    .voice-hint strong { color:white; }
+    .draft { display:none; margin-top:16px; padding:16px; border:1px solid #dfe4ff; border-radius:16px; background:white; color:var(--ink); position:relative; z-index:1; }
+    .draft.show { display:block; }
+    .draft-top { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:10px; }
+    .draft-label { font-size:10px; font-weight:800; letter-spacing:1.1px; color:var(--blue); text-transform:uppercase; }
+    .draft-title { font-size:15px; font-weight:800; margin:0 0 5px; }
+    .draft-meta { color:var(--muted); font-size:11px; }
+    .draft-actions { display:flex; gap:8px; margin-top:13px; flex-wrap:wrap; }
+    .primary-btn, .secondary-btn { border:0; border-radius:11px; padding:10px 13px; font-size:11px; font-weight:800; }
+    .primary-btn { background:var(--blue); color:white; }
+    .secondary-btn { background:#f0f2f8; color:#596276; }
+    .draft .secondary-btn { background:#f2f4fa; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .agenda-card { padding:22px; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:19px; }
+    .section-head h3 { margin:0; font-size:15px; letter-spacing:-.35px; }
+    .section-note { color:var(--muted); font-size:10px; }
+    .event-list { display:grid; gap:10px; }
+    .event-row { display:grid; grid-template-columns:58px 4px minmax(0,1fr) auto; gap:13px; align-items:center; padding:13px 12px; border:1px solid #eef0f5; border-radius:15px; transition:.2s; }
+    .event-row:hover { border-color:#dfe3fb; background:#fcfcff; }
+    .event-time { color:#7d8699; font-size:11px; font-weight:700; text-align:right; line-height:1.5; }
+    .event-bar { height:38px; width:4px; background:#6979e9; border-radius:4px; }
+    .event-info { min-width:0; }
+    .event-title { font-size:12px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .event-sub { color:var(--muted); font-size:10px; margin-top:4px; }
+    .event-menu { border:0; background:transparent; color:#a0a7b7; padding:7px; border-radius:8px; }
+    .event-menu:hover { background:#f0f2f8; color:#4f5c78; }
+    .empty { padding:24px 12px; text-align:center; color:var(--muted); font-size:12px; line-height:1.6; }
+    .empty-icon { width:42px; height:42px; border-radius:14px; display:grid; place-items:center; background:#f1f3fc; color:var(--blue); margin:0 auto 10px; }
+    .month-card { padding:21px; }
+    .month-nav { display:flex; align-items:center; gap:6px; }
+    .month-nav button { border:0; width:27px; height:27px; border-radius:8px; background:#f4f5fa; color:#727b8f; display:grid; place-items:center; }
+    .month-title { font-size:13px; font-weight:800; text-transform:capitalize; }
+    .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-top:14px; text-align:center; }
+    .weekday { color:#a2a9b8; font-size:9px; font-weight:800; padding:5px 0 7px; }
+    .day { border:0; aspect-ratio:1; background:transparent; color:#586176; border-radius:10px; font-size:10px; position:relative; }
+    .day.muted { color:#c7cbd4; }
+    .day.today { color:var(--blue); background:var(--blue-soft); font-weight:900; }
+    .day.selected { color:white; background:var(--blue); font-weight:900; }
+    .day.has-event:after { content:""; width:4px; height:4px; background:#65b99d; position:absolute; bottom:4px; left:calc(50% - 2px); border-radius:50%; }
+    .day.selected.has-event:after { background:white; }
+    .quick-card { padding:20px; }
+    .quick-title { font-size:14px; font-weight:800; margin-bottom:5px; }
+    .quick-sub { font-size:10px; color:var(--muted); line-height:1.5; margin-bottom:15px; }
+    .quick-actions { display:grid; gap:8px; }
+    .quick-action { display:flex; align-items:center; gap:10px; width:100%; border:1px solid var(--line); background:white; border-radius:12px; padding:11px; text-align:left; color:#596276; font-size:11px; font-weight:700; }
+    .quick-action:hover { background:#fafaff; border-color:#dfe3fb; }
+    .quick-ico { width:29px; height:29px; display:grid; place-items:center; border-radius:9px; background:#f1f3ff; color:var(--blue); }
+    .footer-note { color:#a2a8b6; text-align:center; font-size:10px; margin-top:28px; }
+    .modal-backdrop { display:none; position:fixed; inset:0; z-index:20; background:#18203a66; padding:20px; align-items:center; justify-content:center; }
+    .modal-backdrop.show { display:flex; }
+    .modal { width:min(580px,100%); max-height:88vh; overflow:auto; background:white; border-radius:22px; padding:24px; box-shadow:0 25px 80px #11182f33; }
+    .confirm-modal { width:min(420px,100%); background:white; border-radius:22px; padding:25px; box-shadow:0 25px 80px #11182f33; text-align:center; }
+    .confirm-icon { width:48px; height:48px; display:grid; place-items:center; margin:0 auto 14px; border-radius:16px; background:#fff0f0; color:#d94848; }
+    .confirm-modal h2 { margin:0 0 8px; font-size:19px; letter-spacing:-.5px; }
+    .confirm-modal p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+    .confirm-actions { display:flex; justify-content:center; gap:9px; margin-top:21px; }
+    .danger-btn { border:0; border-radius:11px; padding:10px 15px; background:#d94b55; color:white; font-size:11px; font-weight:800; }
+    .danger-btn:hover { background:#c83c47; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:15px; }
+    .modal h2 { font-size:19px; letter-spacing:-.5px; margin:0; }
+    .close-btn { border:0; background:#f2f4f8; border-radius:9px; width:32px; height:32px; font-size:18px; color:#697286; }
+    .modal p, .modal li { font-size:12px; line-height:1.65; color:#687287; }
+    .steps { padding-left:19px; }
+    .steps li { padding-left:4px; margin:9px 0; }
+    .steps strong { color:var(--ink); }
+    .code-chip { display:inline-block; padding:3px 7px; background:#f0f2fa; color:#4857ba; border-radius:6px; font-family:ui-monospace,monospace; font-size:11px; }
+    .notice { border-radius:12px; background:#f5f6ff; padding:12px 14px; color:#5967be; font-size:11px; line-height:1.6; margin-top:14px; }
+    .toast { position:fixed; bottom:22px; left:50%; transform:translate(-50%,20px); opacity:0; pointer-events:none; z-index:30; background:#202a42; color:white; padding:12px 16px; border-radius:12px; font-size:12px; box-shadow:0 10px 30px #15203b33; transition:.25s; max-width:calc(100vw - 30px); text-align:center; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    .hidden { display:none !important; }
+    @media (max-width: 980px) { .sidebar { width:210px; flex-basis:210px; } .content-grid { grid-template-columns:minmax(0,1fr); } .side-column { grid-template-columns:1fr 1fr; } }
+    @media (max-width: 680px) {
+      .app-shell { display:block; }
+      .sidebar { width:auto; padding:15px 17px 10px; border-right:0; border-bottom:1px solid var(--line); display:flex; flex-direction:row; justify-content:space-between; align-items:center; gap:10px; }
+      .brand { padding:0; } .brand-mark { width:37px; height:37px; border-radius:13px; } .brand-name { font-size:15px; }
+      .sidebar .nav-label, .sidebar .nav, .sidebar-bottom { display:none; }
+      main { padding:23px 15px 35px; }
+      .topbar { margin-bottom:22px; align-items:flex-start; }
+      h1 { font-size:26px; }
+      .today-btn { padding:9px 10px; }
+      .voice-card { padding:20px; border-radius:21px; }
+      .voice-card h2 { font-size:21px; }
+      .side-column { grid-template-columns:1fr; }
+      .agenda-card, .month-card, .quick-card { padding:18px; }
+      .event-row { grid-template-columns:49px 4px minmax(0,1fr) auto; gap:9px; padding:11px 8px; }
+      .event-time { font-size:10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 13.5v-3M8 17V7M12 20V4M16 16V8M20 13.5v-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">vocal calendar</div><div class="brand-sub">La tua agenda, a voce</div></div>
+      </div>
+      <div>
+        <div class="nav-label">MENU</div>
+        <nav class="nav">
+          <button class="active" type="button" id="navAgenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> Agenda</button>
+          <button type="button" id="navSetup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg> Configura Apple</button>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="local-card"><div class="local-row"><span class="local-dot"></span> Dati sul dispositivo</div><p>La tua agenda resta salvata in questo browser. Nessun account e nessun server.</p></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><div class="date-kicker" id="todayLabel"></div><h1>La tua giornata,<br>in ordine.</h1></div>
+        <div class="top-actions"><button class="today-btn" id="goToday" type="button">Oggi</button><button class="icon-btn" id="openSetup" type="button" aria-label="Configurazione Apple Calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div>
+      </header>
+      <div class="content-grid">
+        <section class="main-column">
+          <section class="voice-card">
+            <div class="voice-head"><div><div class="eyebrow">Il tuo assistente personale</div><h2>Parla. Al resto pensiamo noi.</h2><p class="sub">Dimmi cosa devi fare e quando. Trasformerò le tue parole in un impegno in agenda.</p></div><div class="sparkle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></div></div>
+            <div class="voice-input-wrap"><input id="voiceInput" class="voice-input" type="text" autocomplete="off" placeholder="Es. Domani alle 15 dentista..." aria-label="Descrivi un impegno"/><button id="micBtn" class="mic-btn" type="button" aria-label="Avvia riconoscimento vocale"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6"/></svg></button></div>
+            <div class="voice-hint" id="voiceHint">Premi il microfono oppure <strong>scrivi come parleresti.</strong> Esempio: «Venerdì alle 18 palestra».</div>
+            <div class="draft" id="draftBox"><div class="draft-top"><div class="draft-label">Ho capito questo impegno</div><button class="event-menu" id="discardDraft" type="button" aria-label="Annulla"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="draft-title" id="draftTitle"></p><div class="draft-meta" id="draftMeta"></div><div class="draft-actions"><button class="primary-btn" id="saveLocal" type="button">Salva nell'agenda</button><button class="secondary-btn" id="saveApple" type="button">Salva + Apple Calendar ↗</button></div></div>
+          </section>
+          <section class="card agenda-card">
+            <div class="section-head"><div><h3 id="agendaTitle">I tuoi prossimi impegni</h3><div class="section-note" id="agendaSub">Gli eventi che aggiungi compariranno qui</div></div><span class="section-note" id="eventCount">0 eventi</span></div>
+            <div class="event-list" id="eventList"></div>
+          </section>
+        </section>
+        <aside class="side-column">
+          <section class="card month-card">
+            <div class="section-head" style="margin-bottom:0"><div class="month-title" id="monthTitle"></div><div class="month-nav"><button id="prevMonth" type="button" aria-label="Mese precedente">‹</button><button id="nextMonth" type="button" aria-label="Mese successivo">›</button></div></div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </section>
+          <section class="card quick-card">
+            <div class="quick-title">Un piccolo aiuto</div><div class="quick-sub">Non ricordi come scriverlo? Parti da uno di questi esempi.</div>
+            <div class="quick-actions">
+              <button class="quick-action" data-example="Domani alle 9 visita medica" type="button"><span class="quick-ico">＋</span> Domani alle 9, visita medica</button>
+              <button class="quick-action" data-example="Venerdì alle 18 palestra" type="button"><span class="quick-ico">◷</span> Venerdì alle 18, palestra</button>
+              <button class="quick-action" data-example="Il 20 dicembre alle 15 riunione" type="button"><span class="quick-ico">▦</span> Il 20 dicembre, riunione</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <div class="footer-note">Vocal Calendar · Nessun account, nessuna API a pagamento.</div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal">
+      <div class="modal-head"><h2 id="setupTitle">Collega Apple Calendar</h2><button class="close-btn" id="closeSetup" type="button" aria-label="Chiudi">×</button></div>
+      <p>Per scrivere direttamente nell'app Calendario di iPhone, Vocal Calendar usa un Comando Rapido Apple. Si configura una sola volta e non richiede account esterni né servizi a pagamento.</p>
+      <ol class="steps">
+        <li>Apri l'app <strong>Comandi Rapidi</strong> su iPhone e crea un nuovo comando chiamato esattamente <span class="code-chip">Vocal Calendar</span>.</li>
+        <li>Aggiungi l'azione <strong>Ottieni dizionario dall'input</strong> (Get Dictionary from Input), usando come input l'<strong>Input comando rapido</strong>.</li>
+        <li>Aggiungi <strong>Ottieni valore dizionario</strong> (Get Dictionary Value) per la chiave <span class="code-chip">title</span>. Ripeti per <span class="code-chip">start</span> e <span class="code-chip">end</span>.</li>
+        <li>Per i valori <span class="code-chip">start</span> ed <span class="code-chip">end</span>, aggiungi dopo ciascuno l'azione <strong>Ottieni date dall'input</strong> (Get Dates from Input), così il testo ISO diventa una vera data.</li>
+        <li>Aggiungi <strong>Aggiungi nuovo evento</strong> (Add New Event): collega <em>title</em> al titolo, la data convertita di <em>start</em> all'inizio e quella di <em>end</em> alla fine. Scegli il calendario desiderato.</li>
+        <li>Salva il comando. Torna qui e premi <strong>Salva + Apple Calendar</strong> per inviare un evento di prova.</li>
+      </ol>
+      <div class="notice"><strong>Nota:</strong> i nomi delle azioni possono apparire in italiano o in inglese in base alla lingua del dispositivo. Al primo utilizzo iOS chiederà il permesso di accesso al Calendario.</div>
+      <p>Il sito conserva i suoi eventi localmente. L'invio tramite Comandi Rapidi crea anche l'evento in Apple Calendar; non importa automaticamente nel sito gli impegni già presenti nel calendario Apple.</p>
+      <button class="primary-btn" id="openShortcuts" type="button">Apri Comandi Rapidi ↗</button>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteDialogTitle">
+    <div class="confirm-modal">
+      <div class="confirm-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></div>
+      <h2 id="deleteDialogTitle">Eliminare questo impegno?</h2>
+      <p id="deleteDialogMessage">L'impegno verrà rimosso da Vocal Calendar.</p>
+      <div class="confirm-actions"><button class="secondary-btn" id="cancelDelete" type="button">Annulla</button><button class="danger-btn" id="confirmDelete" type="button">Elimina impegno</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'vocal-calendar-events-v1';
+      const $ = (id) => document.getElementById(id);
+      const state = {
+        events: loadEvents(), selectedDate: dateKey(new Date()),
+        monthDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1), draft: null,
+        recognition: null, listening: false, pendingDeleteId: null
+      };
+      const monthNames = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+      const weekdayNames = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+      const weekdayShort = ['L','M','M','G','V','S','D'];
+
+      function loadEvents() {
+        try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(data) ? data : []; }
+        catch { return []; }
+      }
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events)); return true; }
+        catch (error) { console.error('Impossibile salvare gli eventi nel browser:', error); return false; }
+      }
+      function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+      function parseLocalDate(iso) { const [y,m,d] = iso.slice(0,10).split('-').map(Number); const [hh,mm] = (iso.slice(11,16) || '09:00').split(':').map(Number); return new Date(y,m-1,d,hh||0,mm||0,0,0); }
+      function localIso(d) { return `${dateKey(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:00`; }
+      function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+      function fmtDate(d, opts={ weekday:'long', day:'numeric', month:'long' }) { return new Intl.DateTimeFormat('it-IT', opts).format(d); }
+      function timeFmt(d) { return new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit'}).format(d); }
+      function cleanTitle(s) {
+        let t = s;
+        const removals = [
+          /\b(?:per|il giorno|il|la data del|data)\s+(?=\d)/gi,
+          /(?:^|\s)(?:dopodomani|domani|oggi|stamattina|stasera|questa sera|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)(?=\s|$|[,.!?;:])/gi,
+          /\b(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/gi,
+          /\b(?:alle|all[e']|ore|dalle|verso le|verso|dalle ore)\s*\d{1,2}(?::\d{2})?\b/gi,
+          /\b\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?\b/g,
+          /\b(?:tra|fra)\s+\d+\s+giorni\b/gi,
+          /\b(?:ho|devo|vorrei|inserisci|aggiungi|segnami|ricordami|metti)\b/gi,
+          /\b(?:e mezza|e un quarto|e trenta|e quindici)\b/gi,
+          /\b(?:dalle\s*)?\d{1,2}(?::\d{2})?\s*(?:alle\s*\d{1,2}(?::\d{2})?)?\b/gi
+        ];
+        for (const re of removals) t = t.replace(re,' ');
+        t = t.replace(/[,.!?;:]+/g,' ').replace(/\s+/g,' ').trim();
+        t = t.replace(/^(?:che|per|a|dal|dalla)\s+/i,'').trim();
+        return t ? t.charAt(0).toLocaleUpperCase('it-IT') + t.slice(1) : 'Nuovo impegno';
+      }
+      function parseSpoken(text) {
+        const raw = text.trim(); if (!raw) return null;
+        const n = raw.toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+        const now = new Date(); let day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        let dateFound = false;
+        if (/\bdopodomani\b/.test(n)) { day.setDate(day.getDate()+2); dateFound=true; }
+        else if (/\bdomani\b/.test(n)) { day.setDate(day.getDate()+1); dateFound=true; }
+        else if (/\boggi\b/.test(n)) { dateFound=true; }
+        else {
+          const rel = n.match(/\b(?:tra|fra)\s+(\d{1,2})\s+giorni\b/);
+          if (rel) { day.setDate(day.getDate()+Number(rel[1])); dateFound=true; }
+        }
+        const numeric = n.match(/\b(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2,4}))?\b/);
+        if (numeric) {
+          let year = numeric[3] ? Number(numeric[3]) : now.getFullYear(); if (year < 100) year += 2000;
+          day = new Date(year, Number(numeric[2])-1, Number(numeric[1]));
+          if (!numeric[3] && day < new Date(now.getFullYear(),now.getMonth(),now.getDate())) day.setFullYear(year+1);
+          dateFound=true;
+        } else {
+          const months = {'gennaio':0,'febbraio':1,'marzo':2,'aprile':3,'maggio':4,'giugno':5,'luglio':6,'agosto':7,'settembre':8,'ottobre':9,'novembre':10,'dicembre':11};
+          const monthPattern = n.match(/\b(?:il\s+)?(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+(\d{4}))?\b/);
+          if (monthPattern) {
+            let year = monthPattern[3] ? Number(monthPattern[3]) : now.getFullYear();
+            day = new Date(year,months[monthPattern[2]],Number(monthPattern[1]));
+            if (!monthPattern[3] && day < new Date(now.getFullYear(),now.getMonth(),now.getDate())) day.setFullYear(year+1);
+            dateFound=true;
+          }
+        }
+        if (!dateFound) {
+          const days = {'domenica':0,'lunedi':1,'martedi':2,'mercoledi':3,'giovedi':4,'venerdi':5,'sabato':6};
+          for (const [name,num] of Object.entries(days)) {
+            if (new RegExp(`\\b${name}\\b`).test(n)) { let delta=(num-day.getDay()+7)%7; if (delta===0) delta=7; day.setDate(day.getDate()+delta); dateFound=true; break; }
+          }
+        }
+        let startHour = 9, startMinute = 0, endHour = null, endMinute = 0, timeFound = false;
+        const range = n.match(/\b(?:dalle|da)\s*(\d{1,2})(?::([0-5]\d))?\s*(?:alle|a)\s*(\d{1,2})(?::([0-5]\d))?\b/);
+        if (range) { startHour=Number(range[1]); startMinute=Number(range[2]||0); endHour=Number(range[3]); endMinute=Number(range[4]||0); timeFound=true; }
+        else {
+          const colon = n.match(/\b(?:alle\s*|ore\s*|verso le\s*)?(\d{1,2})[:.]([0-5]\d)\b/);
+          const simple = n.match(/\b(?:alle\s*|ore\s*|verso le\s*)(\d{1,2})(?:\s*e\s*(mezza|un quarto|quindici|trenta))?\b/);
+          if (colon) { startHour=Number(colon[1]); startMinute=Number(colon[2]); timeFound=true; }
+          else if (simple) {
+            startHour=Number(simple[1]); timeFound=true;
+            const extra=simple[2]; startMinute=extra==='mezza'||extra==='trenta'?30:extra?15:0;
+          }
+        }
+        if (startHour > 23 || startMinute > 59 || (endHour !== null && (endHour>23 || endMinute>59))) return null;
+        const start = new Date(day.getFullYear(),day.getMonth(),day.getDate(),startHour,startMinute);
+        let end = endHour === null ? new Date(start.getTime()+60*60000) : new Date(day.getFullYear(),day.getMonth(),day.getDate(),endHour,endMinute);
+        if (end <= start) end.setDate(end.getDate()+1);
+        const title = cleanTitle(raw);
+        return { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), title, start:localIso(start), end:localIso(end), sourceText:raw, timeDefaulted:!timeFound, dateDefaulted:!dateFound };
+      }
+      function showDraft(draft) {
+        state.draft=draft; $('draftTitle').textContent=draft.title;
+        const s=parseLocalDate(draft.start), e=parseLocalDate(draft.end);
+        $('draftMeta').textContent=`${fmtDate(s)} · ${timeFmt(s)} – ${timeFmt(e)}${draft.timeDefaulted?' · Orario predefinito 09:00':''}${draft.dateDefaulted?' · Data non specificata: oggi':''}`;
+        $('draftBox').classList.add('show');
+      }
+      function hideDraft() { state.draft=null; $('draftBox').classList.remove('show'); }
+      function toast(message) { const t=$('toast'); t.textContent=message; t.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>t.classList.remove('show'),3400); }
+      function sortedEvents() { return [...state.events].sort((a,b)=>a.start.localeCompare(b.start)); }
+      function addLocal(draft) {
+        state.events.push({...draft}); persist(); state.selectedDate=draft.start.slice(0,10); state.monthDate=parseLocalDate(draft.start); render(); hideDraft(); $('voiceInput').value='';
+      }
+      function saveLocal() { if (!state.draft) return; addLocal(state.draft); toast('Impegno salvato nella tua agenda.'); }
+      function toApple() {
+        if (!state.draft) return;
+        const draft={...state.draft}; addLocal(draft);
+        const payload=JSON.stringify({title:draft.title,start:draft.start,end:draft.end});
+        const shortcutUrl='shortcuts://run-shortcut?name='+encodeURIComponent('Vocal Calendar')+'&input=text&text='+encodeURIComponent(payload);
+        const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+        if (isIOS) {
+          toast('Apro Comandi Rapidi per aggiungere l’evento ad Apple Calendar…');
+          window.location.href=shortcutUrl;
+        } else {
+          downloadIcs(draft);
+          toast('File .ics pronto: aprilo con Calendario Apple.');
+        }
+      }
+      function icsEscape(s) { return String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;'); }
+      function downloadIcs(ev) {
+        const start=parseLocalDate(ev.start), end=parseLocalDate(ev.end);
+        const utc=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+        const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vocal Calendar//IT','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${ev.id}@vocal-calendar.local`,`DTSTAMP:${utc(new Date())}`,`DTSTART:${utc(start)}`,`DTEND:${utc(end)}`,`SUMMARY:${icsEscape(ev.title)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+        const blob=new Blob([content],{type:'text/calendar;charset=utf-8'}); const url=URL.createObjectURL(blob);
+        const a=document.createElement('a'); a.href=url; a.download=`${ev.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'evento'}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1200);
+      }
+      function deleteEvent(id) {
+        const ev=state.events.find(x=>String(x.id)===String(id));
+        if (!ev) { toast('Questo impegno non è più presente nell’agenda.'); return; }
+        state.pendingDeleteId=String(id);
+        $('deleteDialogMessage').textContent=`“${ev.title}” verrà rimosso da Vocal Calendar. L’eventuale copia già inviata ad Apple Calendar non verrà eliminata.`;
+        $('deleteModal').classList.add('show');
+        $('confirmDelete').focus();
+      }
+      function closeDeleteDialog() {
+        state.pendingDeleteId=null;
+        $('deleteModal').classList.remove('show');
+      }
+      function confirmDeleteEvent() {
+        if (state.pendingDeleteId===null) { closeDeleteDialog(); return; }
+        const id=state.pendingDeleteId;
+        const previousCount=state.events.length;
+        state.events=state.events.filter(ev=>String(ev.id)!==id);
+        closeDeleteDialog();
+        render();
+        const saved=persist();
+        if (state.events.length<previousCount) {
+          toast(saved?'Impegno eliminato dall’agenda.':'Impegno eliminato, ma il browser non ha potuto salvare la modifica.');
+        } else {
+          toast('L’impegno non è stato trovato.');
+        }
+      }
+      function renderAgenda() {
+        const selected=state.selectedDate;
+        const rows=sortedEvents().filter(ev=>ev.start.slice(0,10)===selected);
+        const selectedDate=parseLocalDate(selected+'T09:00:00');
+        $('agendaTitle').textContent=selected===dateKey(new Date())?'Gli impegni di oggi':`Impegni di ${fmtDate(selectedDate,{weekday:'long',day:'numeric',month:'long'})}`;
+        $('agendaSub').textContent=rows.length?'Ecco cosa hai in programma':'Nessun impegno programmato per questa giornata';
+        $('eventCount').textContent=`${rows.length} ${rows.length===1?'evento':'eventi'}`;
+        const list=$('eventList');
+        if (!rows.length) {
+          list.innerHTML='<div class="empty"><div class="empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div>La giornata è libera.<br>Usa il microfono qui sopra per aggiungere un impegno.</div>'; return;
+        }
+        list.innerHTML=rows.map(ev=>{const s=parseLocalDate(ev.start),e=parseLocalDate(ev.end);return `<article class="event-row"><div class="event-time">${timeFmt(s)}<br><span style="font-weight:500;color:#a6adbb">${timeFmt(e)}</span></div><div class="event-bar"></div><div class="event-info"><div class="event-title">${escapeHtml(ev.title)}</div><div class="event-sub">${fmtDate(s,{day:'numeric',month:'long'})}</div></div><button class="event-menu" data-delete="${escapeHtml(ev.id)}" type="button" aria-label="Elimina ${escapeHtml(ev.title)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button></article>`}).join('');
+        list.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',()=>deleteEvent(btn.dataset.delete)));
+      }
+      function renderMonth() {
+        const d=state.monthDate, year=d.getFullYear(), month=d.getMonth();
+        $('monthTitle').textContent=`${monthNames[month]} ${year}`;
+        const first=new Date(year,month,1), mondayOffset=(first.getDay()+6)%7;
+        const start=new Date(year,month,1-mondayOffset);
+        const eventDays=new Set(state.events.map(e=>e.start.slice(0,10)));
+        let html=weekdayShort.map(w=>`<div class="weekday">${w}</div>`).join('');
+        for(let i=0;i<42;i++) {
+          const day=new Date(start); day.setDate(start.getDate()+i); const key=dateKey(day);
+          const cls=['day']; if(day.getMonth()!==month) cls.push('muted'); if(key===dateKey(new Date())) cls.push('today'); if(key===state.selectedDate) cls.push('selected'); if(eventDays.has(key)) cls.push('has-event');
+          html+=`<button class="${cls.join(' ')}" type="button" data-day="${key}" aria-label="${fmtDate(day)}">${day.getDate()}</button>`;
+        }
+        $('calendarGrid').innerHTML=html;
+        $('calendarGrid').querySelectorAll('[data-day]').forEach(btn=>btn.addEventListener('click',()=>{state.selectedDate=btn.dataset.day; const sel=parseLocalDate(btn.dataset.day+'T09:00:00'); state.monthDate=new Date(sel.getFullYear(),sel.getMonth(),1); render();}));
+      }
+      function render() {
+        const now=new Date(); $('todayLabel').textContent=fmtDate(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+        renderAgenda(); renderMonth();
+      }
+      function openSetup() { $('setupModal').classList.add('show'); }
+      function closeSetup() { $('setupModal').classList.remove('show'); }
+      function parseAndPreview() {
+        const text=$('voiceInput').value; const draft=parseSpoken(text);
+        if(!draft) { toast('Non ho riconosciuto data e orario. Prova con “Domani alle 15, dentista”.'); return; }
+        showDraft(draft);
+      }
+      $('voiceInput').addEventListener('keydown',e=>{if(e.key==='Enter') parseAndPreview();});
+      $('voiceInput').addEventListener('input',()=>{if(state.draft) hideDraft();});
+      $('saveLocal').addEventListener('click',saveLocal);
+      $('saveApple').addEventListener('click',toApple);
+      $('discardDraft').addEventListener('click',hideDraft);
+      $('micBtn').addEventListener('click',()=>{
+        const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(!SpeechRecognition) { toast('Riconoscimento vocale non disponibile qui: usa il microfono della tastiera oppure scrivi la frase.'); $('voiceInput').focus(); return; }
+        if(state.listening && state.recognition) { state.recognition.stop(); return; }
+        const rec=new SpeechRecognition(); state.recognition=rec; rec.lang='it-IT'; rec.interimResults=false; rec.maxAlternatives=1; rec.continuous=false;
+        rec.onstart=()=>{state.listening=true; $('micBtn').classList.add('listening'); $('voiceHint').textContent='Ti ascolto… parla normalmente.';};
+        rec.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||''; $('voiceInput').value=spoken; parseAndPreview();};
+        rec.onerror=e=>{toast(e.error==='not-allowed'?'Consenti l’accesso al microfono nelle impostazioni del browser.':'Non sono riuscito a riconoscere la voce. Puoi usare la dettatura della tastiera.');};
+        rec.onend=()=>{state.listening=false; $('micBtn').classList.remove('listening'); $('voiceHint').innerHTML='Premi il microfono oppure <strong>scrivi come parleresti.</strong> Esempio: «Venerdì alle 18 palestra».';};
+        try { rec.start(); } catch { toast('Microfono già attivo. Riprova tra un momento.'); }
+      });
+      $('goToday').addEventListener('click',()=>{state.selectedDate=dateKey(new Date());state.monthDate=new Date(new Date().getFullYear(),new Date().getMonth(),1);render();});
+      $('prevMonth').addEventListener('click',()=>{state.monthDate.setMonth(state.monthDate.getMonth()-1);renderMonth();});
+      $('nextMonth').addEventListener('click',()=>{state.monthDate.setMonth(state.monthDate.getMonth()+1);renderMonth();});
+      $('openSetup').addEventListener('click',openSetup); $('navSetup').addEventListener('click',openSetup); $('closeSetup').addEventListener('click',closeSetup);
+      $('navAgenda').addEventListener('click',()=>{closeSetup();window.scrollTo({top:0,behavior:'smooth'});});
+      $('setupModal').addEventListener('click',e=>{if(e.target===$('setupModal'))closeSetup();});
+      $('cancelDelete').addEventListener('click',closeDeleteDialog);
+      $('confirmDelete').addEventListener('click',confirmDeleteEvent);
+      $('deleteModal').addEventListener('click',e=>{if(e.target===$('deleteModal'))closeDeleteDialog();});
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape' && $('deleteModal').classList.contains('show')) closeDeleteDialog();
+        else if(e.key==='Escape' && $('setupModal').classList.contains('show')) closeSetup();
+      });
+      $('openShortcuts').addEventListener('click',()=>{window.location.href='shortcuts://';});
+      document.querySelectorAll('[data-example]').forEach(btn=>btn.addEventListener('click',()=>{$('voiceInput').value=btn.dataset.example;parseAndPreview();}));
+      render();
+    })();
+  </script>
+</body>
+</html>
